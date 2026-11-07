@@ -12,6 +12,18 @@ export class Member {
   @Column({ name: 'social_id', type: 'varchar' })
   socialId: string;
 
+  @Column({ name: 'social_access_token', type: 'varchar' })
+  socialAccessToken: string;
+
+  @Column({ name: 'social_refresh_token', type: 'varchar' })
+  socialRefreshToken: string;
+
+  @Column({ name: 'access_token', type: 'varchar' })
+  accessToken: string;
+
+  @Column({ name: 'refresh_token', type: 'varchar' })
+  refreshToken: string;
+
   @Column({ type: 'varchar' })
   name: string;
 
