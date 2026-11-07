@@ -1,12 +1,22 @@
 import { HttpStatus } from "@nestjs/common";
+import { ApiProperty } from "@nestjs/swagger";
 import { CoramdeoBaseException } from "../exceptions/coramdeo-base.exception.js";
 import { SuccessType } from "../types/success.type.js";
 
 export class CoramdeoApiResponse<T> {
+  @ApiProperty({ description: "HTTP status code", example: 200 })
   status: number;
+
+  @ApiProperty({ description: "Application response code", example: "AUTH_LOGIN_SUCCESS" })
   code: string;
+
+  @ApiProperty({ description: "Response message" })
   message: string;
+
+  @ApiProperty({ description: "Response data" })
   data: T;
+
+  @ApiProperty({ description: "Response creation time", type: String, format: "date-time" })
   timestamp: Date;
 
   constructor(status: number, code: string, message: string, data: T) {
