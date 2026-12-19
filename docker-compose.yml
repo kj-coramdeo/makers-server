@@ -30,7 +30,7 @@ services:
       - '3000:3000'
     labels:
       - "traefik.enable=true"
-      - "traefik.http.routers.server.rule=Host(`makers.coramdeo.o-r.kr`)"
+      - "traefik.http.routers.server.rule=Host(`ec2-3-34-4-71.ap-northeast-2.compute.amazonaws.com`)"
       - "traefik.http.routers.server.entrypoints=websecure"
       - "traefik.http.routers.server.tls.certresolver=myresolver"
       - "traefik.http.services.server.loadbalancer.server.port=3000"

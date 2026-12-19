@@ -25,7 +25,7 @@ jobs:
 
       - name: Set environment variables
         run: |
-          echo "${{ secrets.DOTENV }}" >> .env
+          echo "${{ secrets.DOTENV }}" >> .env.production
 
       - name: Setup Docker Buildx
         uses: docker/setup-buildx-action@v3
