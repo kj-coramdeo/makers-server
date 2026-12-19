@@ -104,7 +104,7 @@ jobs:
           ssh "${ssh_options[@]}" "$remote" \
             "IMAGE_FULL_URL=$image_full_url DOCKERHUB_IMAGE_NAME=$dockerhub_image_name docker compose up --build -d && docker image prune -a -f"
         env:
-          IMAGE_FULL_URL: ${{ needs.build.outputs.IMAGE_FULL_URL }}
+          IMAGE_FULL_URL: ${{ needs.outputs.IMAGE_FULL_URL }}
           DOCKERHUB_IMAGE_NAME: ${{ env.DOCKERHUB_IMAGE_NAME }}
           EC2_HOST: ${{ secrets.EC2_HOST }}
           EC2_USERNAME: ${{ secrets.EC2_USERNAME }}
