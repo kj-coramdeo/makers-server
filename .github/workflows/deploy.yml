@@ -1,0 +1,118 @@
+name: Build and deploy to EC2
+
+on:
+  push:
+    branches: [development]
+
+env:
+  DOCKERHUB_IMAGE_NAME: coramdeo-makers-api
+  DOCKERHUB_USERNAME: ywonchae1
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    environment: PROD
+    outputs:
+      IMAGE_FULL_URL: ${{ steps.metadata.outputs.tags }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 26
+
+      - name: Set environment variables
+        run: |
+          echo "${{ secrets.DOTENV }}" >> .env.production
+
+      - name: Setup Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Login to DockerHub
+        uses: docker/login-action@v3
+        with:
+          username: ${{ env.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_PASSWORD }}
+
+      - name: Extract Docker metadata
+        id: metadata
+        uses: docker/metadata-action@v5
+        env:
+          DOCKERHUB_IMAGE_FULL_NAME: ${{ env.DOCKERHUB_USERNAME }}/${{ env.DOCKERHUB_IMAGE_NAME }}
+        with:
+          images: ${{ env.DOCKERHUB_IMAGE_FULL_NAME }}
+          tags:
+            ${{ github.run_number }}
+          flavor: |
+            latest=false
+
+      - name: Docker build and push
+        uses: docker/build-push-action@v6
+        with:
+          file: Dockerfile
+          context: .
+          platforms: linux/amd64,linux/arm64
+          push: true
+          tags: ${{ steps.metadata.outputs.tags }}
+          
+  deploy:
+    runs-on: ubuntu-latest
+    needs: build
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Copy docker compose file to EC2
+        uses: burnett01/rsync-deployments@7.0.1
+        with:
+          switches: -avzr --delete
+          remote_host: ${{ secrets.EC2_HOST }}
+          remote_user: ${{ secrets.EC2_USERNAME }}
+          remote_key: ${{ secrets.EC2_PRIVATE_KEY }}
+          path: docker-compose.yml
+          remote_path: /home/${{ secrets.EC2_USERNAME }}/
+
+      - name: Deploy to EC2 Server
+        run: |
+          set -euo pipefail
+
+          ssh_key="$RUNNER_TEMP/deploy_key"
+          known_hosts="$RUNNER_TEMP/known_hosts"
+          printf '%s\n' "$EC2_PRIVATE_KEY" > "$ssh_key"
+          chmod 600 "$ssh_key"
+          trap 'rm -f "$ssh_key"' EXIT
+
+          ssh_options=(
+            -i "$ssh_key"
+            -o IdentitiesOnly=yes
+            -o StrictHostKeyChecking=accept-new
+            -o "UserKnownHostsFile=$known_hosts"
+            -o ConnectTimeout=20
+            -o ConnectionAttempts=3
+            -o ServerAliveInterval=15
+            -o ServerAliveCountMax=3
+          )
+          remote="$EC2_USERNAME@$EC2_HOST"
+
+          printf '%s' "$DOCKERHUB_PASSWORD" |
+            ssh "${ssh_options[@]}" "$remote" \
+              "docker login -u $(printf '%q' "$DOCKERHUB_USERNAME") --password-stdin"
+
+          image_full_url=$(printf '%q' "$IMAGE_FULL_URL")
+          dockerhub_image_name=$(printf '%q' "$DOCKERHUB_IMAGE_NAME")
+
+          printf '%s\n' "$DOTENV" | ssh "${ssh_options[@]}" "$remote" "cat > ~/.env.production && chmod 600 ~/.env.production"
+
+          ssh "${ssh_options[@]}" "$remote" \
+            "IMAGE_FULL_URL=$image_full_url DOCKERHUB_IMAGE_NAME=$dockerhub_image_name docker compose up --build -d && docker image prune -a -f"
+        env:
+          IMAGE_FULL_URL: ${{ needs.build.outputs.IMAGE_FULL_URL }}
+          DOCKERHUB_IMAGE_NAME: ${{ env.DOCKERHUB_IMAGE_NAME }}
+          EC2_HOST: ${{ secrets.EC2_HOST }}
+          EC2_USERNAME: ${{ secrets.EC2_USERNAME }}
+          EC2_PRIVATE_KEY: ${{ secrets.EC2_PRIVATE_KEY }}
+          DOCKERHUB_USERNAME: ${{ env.DOCKERHUB_USERNAME }}
+          DOCKERHUB_PASSWORD: ${{ secrets.DOCKERHUB_PASSWORD }}
+          DOTENV: ${{ secrets.DOTENV }}
