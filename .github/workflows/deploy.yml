@@ -2,7 +2,7 @@ name: Build and deploy to EC2
 
 on:
   push:
-    branches: [feat/#8-cicd]
+    branches: [development]
 
 env:
   DOCKERHUB_IMAGE_NAME: coramdeo-makers-api
