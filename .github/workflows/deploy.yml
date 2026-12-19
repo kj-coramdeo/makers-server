@@ -74,15 +74,40 @@ jobs:
           remote_path: /home/${{ secrets.EC2_USERNAME }}/
 
       - name: Deploy to EC2 Server
-        uses: appleboy/ssh-action@master
+        run: |
+          set -euo pipefail
+
+          ssh_key="$RUNNER_TEMP/deploy_key"
+          known_hosts="$RUNNER_TEMP/known_hosts"
+          printf '%s\n' "$EC2_PRIVATE_KEY" > "$ssh_key"
+          chmod 600 "$ssh_key"
+          trap 'rm -f "$ssh_key"' EXIT
+
+          ssh_options=(
+            -i "$ssh_key"
+            -o IdentitiesOnly=yes
+            -o StrictHostKeyChecking=accept-new
+            -o "UserKnownHostsFile=$known_hosts"
+            -o ConnectTimeout=20
+            -o ConnectionAttempts=3
+            -o ServerAliveInterval=15
+            -o ServerAliveCountMax=3
+          )
+          remote="$EC2_USERNAME@$EC2_HOST"
+
+          printf '%s' "$DOCKERHUB_PASSWORD" |
+            ssh "${ssh_options[@]}" "$remote" \
+              "docker login -u $(printf '%q' "$DOCKERHUB_USERNAME") --password-stdin"
+
+          image_full_url=$(printf '%q' "$IMAGE_FULL_URL")
+          dockerhub_image_name=$(printf '%q' "$DOCKERHUB_IMAGE_NAME")
+          ssh "${ssh_options[@]}" "$remote" \
+            "IMAGE_FULL_URL=$image_full_url DOCKERHUB_IMAGE_NAME=$dockerhub_image_name docker compose up --build -d && docker image prune -a -f"
         env:
           IMAGE_FULL_URL: ${{ needs.build.outputs.IMAGE_FULL_URL }}
-        with:
-          host: ${{ secrets.EC2_HOST }}
-          username: ${{ secrets.EC2_USERNAME }}
-          key: ${{ secrets.EC2_PRIVATE_KEY }}
-          envs: IMAGE_FULL_URL, DOCKERHUB_IMAGE_NAME
-          script: |
-            echo "${{ secrets.DOCKERHUB_PASSWORD }}" | docker login -u "${{ secrets.DOCKERHUB_USERNAME }}" --password-stdin
-            docker compose up --build -d
-            docker image prune -a -f
+          DOCKERHUB_IMAGE_NAME: ${{ env.DOCKERHUB_IMAGE_NAME }}
+          EC2_HOST: ${{ secrets.EC2_HOST }}
+          EC2_USERNAME: ${{ secrets.EC2_USERNAME }}
+          EC2_PRIVATE_KEY: ${{ secrets.EC2_PRIVATE_KEY }}
+          DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
+          DOCKERHUB_PASSWORD: ${{ secrets.DOCKERHUB_PASSWORD }}
