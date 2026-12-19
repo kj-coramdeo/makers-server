@@ -12,7 +12,7 @@ jobs:
     runs-on: ubuntu-latest
     environment: PROD
     outputs:
-      IMAGE_FULL_URL: ${{ steps.metadata.outputs.tags }}
+      IMAGE_FULL_URL: ${{ steps.metadata.outputs.images }}:${{ steps.metadata.outputs.tags }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
