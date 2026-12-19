@@ -102,6 +102,9 @@ jobs:
 
           image_full_url=$(printf '%q' "$IMAGE_FULL_URL")
           dockerhub_image_name=$(printf '%q' "$DOCKERHUB_IMAGE_NAME")
+
+          printf '%s\n' "$DOTENV" | ssh "${ssh_options[@]}" "$remote" "cat > ~/.env.production && chmod 600 ~/.env.production"
+
           ssh "${ssh_options[@]}" "$remote" \
             "IMAGE_FULL_URL=$image_full_url DOCKERHUB_IMAGE_NAME=$dockerhub_image_name docker compose up --build -d && docker image prune -a -f"
         env:
@@ -112,3 +115,4 @@ jobs:
           EC2_PRIVATE_KEY: ${{ secrets.EC2_PRIVATE_KEY }}
           DOCKERHUB_USERNAME: ${{ env.DOCKERHUB_USERNAME }}
           DOCKERHUB_PASSWORD: ${{ secrets.DOCKERHUB_PASSWORD }}
+          DOTENV: ${{ secrets.DOTENV }}

@@ -24,6 +24,8 @@ services:
     image: ${IMAGE_FULL_URL}
     container_name: ${DOCKERHUB_IMAGE_NAME}
     restart: always
+    env_file:
+      - .env.production
     environment:
       - TZ=Asia/Seoul
     ports:
