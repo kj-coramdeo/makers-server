@@ -32,4 +32,10 @@ export class AuthRepository {
   ) {
     await this.memberRepo.update(memberId, { accessToken, refreshToken });
   }
+
+  async createMember(data: Partial<Member>): Promise<Member> {
+    const member = this.memberRepo.create(data);   // 엔티티 객체만 만듦 (아직 DB에 안 들어감)
+    const saved = await this.memberRepo.save(member);   // INSERT 실행, memberId가 채워진 엔티티를 반환
+    return saved;           
+  }
 }

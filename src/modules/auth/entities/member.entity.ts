@@ -15,14 +15,14 @@ export class Member {
   @Column({ name: 'social_access_token', type: 'varchar' })
   socialAccessToken: string;
 
-  @Column({ name: 'social_refresh_token', type: 'varchar' })
-  socialRefreshToken: string;
+  @Column({ name: 'social_refresh_token', type: 'varchar', nullable: true })
+  socialRefreshToken: string | null;
 
-  @Column({ name: 'access_token', type: 'varchar' })
-  accessToken: string;
+  @Column({ name: 'access_token', type: 'varchar', nullable: true })
+  accessToken: string | null;
 
-  @Column({ name: 'refresh_token', type: 'varchar' })
-  refreshToken: string;
+  @Column({ name: 'refresh_token', type: 'varchar', nullable: true })
+  refreshToken: string | null;
 
   @Column({ type: 'varchar' })
   name: string;

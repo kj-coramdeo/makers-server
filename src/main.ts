@@ -3,6 +3,8 @@ import { AppModule } from './app.module.js';
 import { GlobalExceptionsFilter } from './common/filters/global-exceptions.filter.js';
 import { LoggingInterceptor } from './common/interceptors/logging.interceptor.js';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
+import { HttpStatus, ValidationPipe } from '@nestjs/common';
+import { CoramdeoBaseException } from './common/exceptions/coramdeo-base.exception.js';
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
@@ -18,6 +20,13 @@ async function bootstrap() {
 
   app.useGlobalFilters(new GlobalExceptionsFilter());
   app.useGlobalInterceptors(new LoggingInterceptor());
+  
+  app.useGlobalPipes(new ValidationPipe({
+    exceptionFactory: () => new CoramdeoBaseException(
+    { code: 'COMMON_INVALID_REQUEST', message: '요청 값이 올바르지 않습니다.' },
+    HttpStatus.BAD_REQUEST,
+    ),
+  }));
   
   await app.listen(process.env.PORT ?? 3000);
 }
