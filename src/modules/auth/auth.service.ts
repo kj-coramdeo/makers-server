@@ -67,7 +67,7 @@ export class AuthService {
     // 회원 저장
     const member = await this.authRepository.createMember({
       socialProvider,
-      socialId: idToken,          // DTO는 idToken, 엔티티는 socialId라서 이름 매핑이 필요해요
+      socialIdToken: idToken,         // DTO는 idToken, 엔티티는 socialIdToken이라서 이름 매핑이 필요해요
       socialAccessToken,
       socialRefreshToken,
       name, phone, gender, birthDate, address,

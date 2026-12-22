@@ -1,7 +1,7 @@
 import { Column, CreateDateColumn, Entity, Index, JoinColumn, ManyToOne, PrimaryGeneratedColumn, UpdateDateColumn } from "typeorm";
 
 @Entity('members')
-@Index(['socialProvider', 'socialId'], { unique: true })
+@Index(['socialProvider', 'socialIdToken'], { unique: true })
 export class Member {
   @PrimaryGeneratedColumn({ name: 'member_id' })
   memberId: number;
@@ -10,7 +10,7 @@ export class Member {
   socialProvider: string; // KAKAO, APPLE, GOOGLE, ...
 
   @Column({ name: 'social_id', type: 'varchar' })
-  socialId: string;
+  socialIdToken: string;
 
   @Column({ name: 'social_access_token', type: 'varchar' })
   socialAccessToken: string;

@@ -10,7 +10,7 @@ export class AuthRepository {
   ) {}
 
   async findOne(socialProvider: string, idToken: string): Promise<Member | null> {
-    return this.memberRepo.findOne({ where: { socialProvider, socialId: idToken } });
+    return this.memberRepo.findOne({ where: { socialProvider, socialIdToken: idToken } });
   }
 
   async updateSocialTokens(
