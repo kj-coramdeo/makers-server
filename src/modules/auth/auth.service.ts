@@ -1,4 +1,5 @@
 import { Injectable } from "@nestjs/common";
+import { ConflictException } from "../../common/exceptions/conflict.exception.js";
 import { LoginRequestDto } from "./dto/request/login-request.dto.js";
 import { SignupRequestDto } from "./dto/request/signup-request.dto.js";
 import { CoramdeoApiResponse } from "../../common/dto/coramdeo-api-response.dto.js";
@@ -52,7 +53,38 @@ export class AuthService {
   }
 
   async signup(signupDto: SignupRequestDto) {
+    // DTO 구조분해
+    const { socialProvider, idToken, socialAccessToken, socialRefreshToken,
+            name, phone, gender, birthDate, address } = signupDto;
 
-    return CoramdeoApiResponse.success(AuthSuccessType.SIGNUP_SUCCESS, null);
+    // 중복 회원 확인
+    const existingMember = await this.authRepository.findOne(socialProvider, idToken);
+
+    if (existingMember){
+      throw new ConflictException(AuthErrorType.MEMBER_ALREADY_EXISTS);
+    }
+
+    // 회원 저장
+    const member = await this.authRepository.createMember({
+      socialProvider,
+      socialIdToken: idToken,         // DTO는 idToken, 엔티티는 socialIdToken이라서 이름 매핑이 필요해요
+      socialAccessToken,
+      socialRefreshToken,
+      name, phone, gender, birthDate, address,
+      role: 'MEMBER',
+      isLeader: 'N',
+      status: 'ACTIVE',
+      lastLoginAt: new Date(),
+    });
+
+    // 토큰 발급 (login에서 쓰는 private 메서드 재사용)
+    const { accessToken, refreshToken } = await this.generateTokens(member.memberId, member.role);
+
+    // 토큰을 DB에 저장
+    await this.authRepository.updateTokens(member.memberId, { accessToken, refreshToken });
+
+    // 응답
+    const signupResponse = new LoginResponseDto(member.memberId, accessToken, refreshToken);
+    return CoramdeoApiResponse.success(AuthSuccessType.SIGNUP_SUCCESS, signupResponse);
   }
 }

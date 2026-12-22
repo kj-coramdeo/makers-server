@@ -10,7 +10,7 @@ export class AuthRepository {
   ) {}
 
   async findOne(socialProvider: string, idToken: string): Promise<Member | null> {
-    return this.memberRepo.findOne({ where: { socialProvider, socialId: idToken } });
+    return this.memberRepo.findOne({ where: { socialProvider, socialIdToken: idToken } });
   }
 
   async updateSocialTokens(
@@ -31,5 +31,11 @@ export class AuthRepository {
     { accessToken, refreshToken }: { accessToken: string; refreshToken: string; }
   ) {
     await this.memberRepo.update(memberId, { accessToken, refreshToken });
+  }
+
+  async createMember(data: Partial<Member>): Promise<Member> {
+    const member = this.memberRepo.create(data);   // 엔티티 객체만 만듦 (아직 DB에 안 들어감)
+    const saved = await this.memberRepo.save(member);   // INSERT 실행, memberId가 채워진 엔티티를 반환
+    return saved;           
   }
 }

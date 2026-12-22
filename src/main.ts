@@ -3,6 +3,9 @@ import { AppModule } from './app.module.js';
 import { GlobalExceptionsFilter } from './common/filters/global-exceptions.filter.js';
 import { LoggingInterceptor } from './common/interceptors/logging.interceptor.js';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
+import { ValidationPipe } from '@nestjs/common';
+import { BadRequestException } from './common/exceptions/bad-request.exception.js';
+import { CommonErrorType } from './common/types/common-error.type.js';
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
@@ -18,6 +21,10 @@ async function bootstrap() {
 
   app.useGlobalFilters(new GlobalExceptionsFilter());
   app.useGlobalInterceptors(new LoggingInterceptor());
+  
+  app.useGlobalPipes(new ValidationPipe({
+    exceptionFactory: () => new BadRequestException(CommonErrorType.INVALID_REQUEST),
+  }));
   
   await app.listen(process.env.PORT ?? 3000);
 }
